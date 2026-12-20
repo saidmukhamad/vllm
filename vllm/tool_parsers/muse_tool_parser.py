@@ -80,7 +80,7 @@ logger = init_logger(__name__)
 #   "<|message|>"                                   -- bare recipient (CoT,
 #                                                      treated as reasoning)
 _MSG_HEADER_RE = re.compile(
-    r"(?:<\|start\|>\s*assistant)?[^\S\n]*(?:to=(?P<rcpt>[A-Za-z0-9_.\-]+))?<\|message\|>"
+    r"(?:<\|start\|>\s*assistant)?[^\S\n]*(?:to=(?P<rcpt>[\w.-]+))?<\|message\|>"
 )
 _MSG_END_RE = re.compile(r"<\|eom\|>|<\|eot\|>")
 
@@ -92,7 +92,7 @@ _MAX_MARKER_LEN = max(len(m) for m in _STRUCTURAL_MARKERS)
 # A trailing " to=NAME" that could still grow into a bare message header (the
 # first message of a turn has no <|start|> prefix -- the prompt ends with
 # "<|start|>assistant", so the model's first emitted text is " to=self<|message|>").
-_OPEN_TAIL_TO_RE = re.compile(r"[^\S\n]+to=[A-Za-z0-9_.\-]*$")
+_OPEN_TAIL_TO_RE = re.compile(r"[^\S\n]+to=[\w.-]*$")
 
 # --- Tool-call extraction (unchanged from MUSE_GLIMMER_RESPONSE_SCHEMA) -------------
 _INVOKE_RE = re.compile(r"(<atem:invoke\b.*?</atem:invoke>)", re.DOTALL)

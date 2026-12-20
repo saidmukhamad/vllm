@@ -698,6 +698,8 @@ The parsers route `to=self` and recipient-less messages to reasoning,
 `to=user` and `to=commentary` messages to content, and tool recipients to
 ATEM tool-call extraction. `to=developer` messages are omitted. Framing
 special tokens are preserved for parsing and removed from surfaced content.
+Tool recipients can include Unicode word characters, dots, and hyphens.
+For example, `to=öffnen` and `to=վերցնել` route to tools, not reasoning.
 
 The Rust frontend also provides a Muse unified parser under `muse` and
 `musespark`, and selects it automatically for Muse Spark model names.

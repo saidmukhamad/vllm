@@ -49,8 +49,8 @@ MESSAGE = "<|message|>"
 EOM = "<|eom|>"
 EOT = "<|eot|>"
 
-_RECIPIENT_RE = re.compile(r"to=([A-Za-z0-9_.\-]+)\s*$")
-_HEADER_TAIL_RE = re.compile(r"(?:t|to|to=[A-Za-z0-9_.\-]{0,256})$")
+_RECIPIENT_RE = re.compile(r"to=([\w.-]+)\s*$")
+_HEADER_TAIL_RE = re.compile(r"(?:t|to|to=[\w.-]{0,256})$")
 _INVOKE_RE = re.compile(
     r'<atem:invoke\b[^<>]*?\bname="([^"]+)"[^<>]*>(.*?)</atem:invoke>', re.DOTALL
 )

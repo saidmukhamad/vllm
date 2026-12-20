@@ -130,6 +130,23 @@ def test_tool_header_after_body_without_eom_keeps_call(chunk):
 
 
 @MODES
+def test_unicode_tool_recipients_keep_call_order(chunk):
+    tools = [_tool("öffnen"), _tool("hineinlegen")]
+    raw = _call("öffnen") + EOM + H + _call("hineinlegen") + EOT
+    assert _parse(raw, chunk, tools) == ("", "", [("öffnen", {}), ("hineinlegen", {})])
+
+
+@MODES
+def test_unicode_tool_header_after_reasoning_without_eom(chunk):
+    raw = f" to=self{MESSAGE}Plan." + _call("վերցնել", item="ԲԱՆԱԼԻ_17") + EOT
+    assert _parse(raw, chunk, [_tool("վերցնել")]) == (
+        "Plan. ",
+        "",
+        [("վերցնել", {"item": "ԲԱՆԱԼԻ_17"})],
+    )
+
+
+@MODES
 def test_atem_quoted_in_answer_is_not_a_call(chunk):
     quoted = _call("get_weather", city="Rome").split(MESSAGE, 1)[1]
     raw = f" to=user{MESSAGE}Write {quoted} to call it.{EOT}"
@@ -158,16 +175,18 @@ def test_suffix_is_kept_when_a_sibling_is_registered(chunk):
     assert _parse(raw, chunk, tools)[2] == [("Bash.fetch", {})]
 
 
-def test_reasoning_ends_only_at_a_tool_header_of_the_current_turn():
+@pytest.mark.parametrize("name", ["time_now", "подобрать"])
+def test_reasoning_ends_only_at_a_tool_header_of_the_current_turn(name):
     prompt = _tokens(
         f"{H}{_call('get_weather', city='Paris')}{EOT}"
         f"{START}tool get_weather{MESSAGE}21{EOT}{H}"
     )
-    output = _tokens(f" to=self{MESSAGE}Check.{EOM}{H}" + _call("time_now"))
+    output = _tokens(f" to=self{MESSAGE}Check.{EOM}{H}" + _call(name))
     reasoner_cls = ReasoningParserManager.get_reasoning_parser("muse")
     reasoner = reasoner_cls(MockTokenizer(dict(VOCAB), prompt + output))
     ids = [tid for tid, _ in prompt + output]
     assert not reasoner.is_reasoning_end(ids[: len(prompt)])
+    assert reasoner.is_reasoning_end(ids)
     ended = [
         reasoner.is_reasoning_end_streaming(ids[: end + 1], ids[end : end + 1])
         for end in range(len(prompt), len(ids))
