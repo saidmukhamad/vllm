@@ -37,7 +37,9 @@
 //! closes.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
 
+use regex::Regex;
 use serde_json::Value;
 use vllm_tokenizer::{DecodedText, DynTokenizer};
 use winnow::ascii::{multispace0 as ws0, multispace1 as ws1};
@@ -624,9 +626,13 @@ fn parse_segment_recipient(header: &str) -> ModalResult<Option<String>> {
     Ok(Some(recipient.to_string()))
 }
 
-/// One recipient name character, per the Python parser's `[A-Za-z0-9_.-]+`.
+/// Match the Python parser's `[\w.-]`, including combining marks.
 fn is_recipient_char(char: char) -> bool {
-    char.is_ascii_alphanumeric() || matches!(char, '_' | '.' | '-')
+    if char.is_ascii() {
+        return char.is_ascii_alphanumeric() || matches!(char, '_' | '.' | '-');
+    }
+    static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\w").expect("valid regex"));
+    WORD.is_match(char.encode_utf8(&mut [0; 4]))
 }
 
 /// Parse one ATEM attribute value, double/single-quoted or bare.
@@ -1549,6 +1555,16 @@ mod tests {
         assert_eq!(output.calls()[0].name.as_deref(), Some("calc"));
         assert_eq!(output.normal_text(), "done");
         assert_streaming_matches_batch(&text);
+    }
+
+    #[test]
+    fn muse_unicode_tool_recipient() {
+        for name in ["վերցնել", "o\u{308}ffnen"] {
+            let text = segment(name, &atem(&[(name, &[])]));
+            let output = test_parser().parse_complete(&text).unwrap();
+            assert_eq!(output.calls()[0].name.as_deref(), Some(name));
+            assert_streaming_matches_batch(&text);
+        }
     }
 
     #[test]

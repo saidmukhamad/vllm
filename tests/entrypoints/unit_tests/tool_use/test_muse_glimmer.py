@@ -113,6 +113,15 @@ def test_single_tool_call_after_reasoning():
     }
 
 
+def test_unicode_tool_recipient():
+    raw = _call("վերցնել") + "<|eot|>"
+    out = T.extract_tool_calls(raw, _NO_REQ)
+    assert [tc.function.name for tc in out.tool_calls] == ["վերցնել"]
+    _, content, calls = _stream(raw, 1)
+    assert not content
+    assert [_fn_of(tc)[0] for tc in calls] == ["վերցնել"]
+
+
 def test_parallel_calls_across_eom_boundaries():
     raw = (
         "<|start|>assistant to=math.add<|message|>"
